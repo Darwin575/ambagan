@@ -4,11 +4,11 @@
 
 Split a bill, generate a personal QR Ph code per person with the amount
 already filled in, and track who has paid — all from one shareable link.
-No account, no install, no server, no database.
+No account, no install. Short links, payer self-reporting, and a live checklist (v2).
 
 <!-- Add screenshots here: create split screen, checklist with QR -->
- ![Create split](docs/screenshot-create.png) 
- ![Checklist](docs/screenshot-checklist.png) 
+<!-- ![Create split](docs/screenshot-create.png) -->
+<!-- ![Checklist](docs/screenshot-checklist.png) -->
 
 ## The problem
 
@@ -40,19 +40,55 @@ cross-wallet fee gets forgotten, and someone always has to ask
 - Simple calculator for expressions like `2847/3` or `500*20%`
 - Mobile-first UI
 
+## What's new in v2
+
+V1 stored the whole split inside a long URL. That worked, but every
+paid update created a new link that had to be reshared to the group
+chat. V2 fixes the workflow:
+
+- **Short links.** Splits are saved to Cloudflare D1 (SQLite) through
+  Pages Functions, so the shared link is short: `?s=abc123`.
+- **Live checklist.** Everyone opens the same link and sees the
+  latest paid status. No resharing updated links.
+- **Payer self-reporting.** It is the payer's obligation to enter
+  their reference number and tap **I paid**, then send their receipt
+  to the group chat. The bill payer only verifies.
+- **Copy paid message.** One tap copies a ready-to-paste GC message
+  with name, amount, ref no., and the checklist link, to send as the
+  caption of the receipt screenshot.
+- **Private creator link.** The bill payer gets a separate link with
+  a secret key (`#key=...`) for editing amounts, unchecking, or
+  fixing mistakes. Opening it once unlocks editing on that phone.
+- **Limited payer endpoint.** `POST /api/splits/:id/pay` lets a payer
+  change only their own paid status and ref no. Amounts, names, and
+  other people cannot be touched without the creator key.
+- **Auto-expiry.** Splits are deleted after 30 days.
+- **Graceful fallback.** If the API is unreachable, the app falls
+  back to the v1 long-link mode, so a split can always be created.
+
+### V2 flow
+
+```text
+Bill payer: create split -> share short link to GC -> keep creator link
+Payer:      scan QR -> pay -> enter ref no. -> tap I paid
+            -> copy paid message -> send receipt + caption to GC
+Bill payer: glance at receipts; checklist is already updated
+```
+
 ## Tech stack
 
 - Vanilla JavaScript (ES modules), HTML, CSS — no framework, no build step
 - [jsQR](https://github.com/cozmo/jsQR) — decode uploaded QR images
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) — render QR codes
 - [lz-string](https://github.com/pieroxy/lz-string) — compress split data into the URL
-- GitHub for version control, Cloudflare Pages for hosting
+- Cloudflare Pages + Pages Functions (API) + D1 (SQLite, Asia Pacific)
+- GitHub for version control; every commit to `main` auto-deploys
 
 ## Engineering highlights
 
-- **URL as database.** The entire split state (people, amounts, paid
-  status) is compressed into the link hash. Zero backend cost, works
-  in any group chat, nothing to maintain or secure server-side.
+- **URL as database (v1), D1 as database (v2).** V1 compressed the
+  entire split into the link hash. V2 stores it in D1 for short links
+  and live updates, and keeps the URL mode as an offline fallback.
 - **QR Ph payload engineering.** Parses EMVCo TLV fields, detects the
   wallet from the issuer BIC (GCash/Maya/bank), injects a fixed amount
   (tag 54), switches to dynamic QR (tag 01), and recomputes the
@@ -84,6 +120,10 @@ js/services/link-codec.service.js Compress split into URL and back
 js/services/storage.service.js    Save creator QR in localStorage
 js/ui/creator.ui.js               Create-split form and calculator
 js/ui/checklist.ui.js             Person cards, QR, paid checklist
+js/services/api.service.js        Talk to the short-link API
+functions/api/splits.js           Create split, returns id + creator key
+functions/api/splits/[id].js      Read split; update with creator key
+functions/api/splits/[id]/pay.js  Payer marks self paid with ref no.
 ```
 
 ## Fees
@@ -102,6 +142,7 @@ expected total deduction.
 - [x] Generated QR scanned in BDO Pay: name + amount pre-filled, ₱0 fee
 - [ ] Maya scanning generated QR — needs a Maya tester
 - [ ] Maya QR uploaded as receiver
+- [ ] Payer flow in Messenger browser: ref entry, I paid, copy message
 
 ## Deployment
 
@@ -112,9 +153,12 @@ https://dash.cloudflare.com/?to=/:account/pages/new/provider/github -->
 
 ## Limitations and roadmap
 
-- Checklist state lives in the link; the latest copied link wins.
-- Roadmap: per-bank fee selection, cash-in/cash-out fee calculator
-  pages, GCash-to-Maya fee page.
+- Anyone with the short link can view the split and mark a person
+  paid with a ref no.; receipts in the GC are the real proof, and
+  only the creator link can undo or edit.
+- Splits expire after 30 days.
+- Roadmap: receipt upload with thumbnail on the card (Cloudflare R2),
+  per-bank fee selection, cash-in/cash-out fee calculator pages.
 
 ## Safety
 
