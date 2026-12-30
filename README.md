@@ -7,8 +7,8 @@ already filled in, and track who has paid — all from one shareable link.
 No account, no install, no server, no database.
 
 <!-- Add screenshots here: create split screen, checklist with QR -->
-<!-- ![Create split](docs/screenshot-create.png) -->
-<!-- ![Checklist](docs/screenshot-checklist.png) -->
+ ![Create split](docs/screenshot-create.png) 
+ ![Checklist](docs/screenshot-checklist.png) 
 
 ## The problem
 
