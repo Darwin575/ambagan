@@ -1,0 +1,23 @@
+/* ============================================================
+SERVICE: Styles
+DOES: Mobile layout/design only
+INPUTS: Class names
+OUTPUTS: Styled page
+DOES NOT: Logic/data
+DEPENDENCIES: None
+============================================================ */
+
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f6f7fb;color:#111}
+header{background:#007dfe;color:#fff;padding:20px}header h1{margin:0}main{max-width:640px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 10px #0001}
+label{display:block;font-weight:600;margin:12px 0 6px}input,select,button{width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px}
+button{background:#007dfe;color:#fff;border:0;font-weight:700;margin-top:12px}.secondary{background:#eef4ff;color:#005fc4}
+.row{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-top:8px}.person{border-top:1px solid #eee;padding:14px 0}
+.amount{font-size:28px;font-weight:800}.muted{color:#666;font-size:14px}.paid{opacity:.55}.qr{display:flex;justify-content:center;margin:12px}
+progress{width:100%;height:18px}.check{display:flex;gap:10px;align-items:center}.check input{width:auto;transform:scale(1.4)}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.person-row{border:1px solid #eee;border-radius:12px;padding:10px;margin-top:10px}
+.remove-person{width:auto;padding:8px 12px}
+
+.share-row{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:4px}
+.share-row button{margin-top:8px}
