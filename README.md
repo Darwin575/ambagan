@@ -1,99 +1,72 @@
 # Ambagan — GCash / Maya / Bank Split Calculator with QR
 
+**Live demo: https://ambagan.pages.dev**
+
 Split a bill, generate a personal QR Ph code per person with the amount
 already filled in, and track who has paid — all from one shareable link.
-No account, no server, no database.
+No account, no install, no server, no database.
 
-**Live demo:** https://ambagan.pages.dev/
+<!-- Add screenshots here: create split screen, checklist with QR -->
+<!-- ![Create split](docs/screenshot-create.png) -->
+<!-- ![Checklist](docs/screenshot-checklist.png) -->
 
-## Why this exists
+## The problem
 
-Group chats in the Philippines run on ambagan, but the usual flow is messy:
+Group chats in the Philippines run on ambagan, but the flow is messy:
 someone computes shares in a calculator, sends their GCash QR image, and
-everyone manually types the amount (and sometimes types it wrong, or forgets
-the ₱10 cross-wallet fee). Then someone has to ask "bayad na ba si Ana?"
+everyone manually types the amount. Amounts get typed wrong, the ₱10
+cross-wallet fee gets forgotten, and someone always has to ask
+"bayad na ba si Ana?"
 
-Ambagan fixes that:
+## The solution
 
 1. The bill payer uploads their GCash / Maya / bank QR once.
 2. They enter the total and the people.
 3. The app generates **one QR per person with their exact amount pre-filled**.
-4. One link is shared to the group chat. It contains the split and a
+4. One link is shared to the group chat, containing the split and a
    **paid / not yet paid checklist**.
-5. Each person downloads their QR, scans it in GCash / Maya / their bank app,
+5. Each person downloads their QR, scans it in their payment app,
    checks the name, and confirms. No amount typing.
 
 ## Features
 
-- **Per-person QR Ph codes** with fixed amount (tag 54 injected, CRC recomputed)
-- **Fee-aware**: GCash/Maya senders to another institution are warned about
-  the ₱10 InstaPay fee; most bank senders are now free
-- **Flexible splitting**
-  - Equal split for 1 to many people, add/remove person
-  - Include or exclude the bill payer in the division
-  - A person can pay a **percentage** (e.g. 20%)
-  - A person can pay a **fixed amount**
-  - **Addon / downpayment adjustment** per person (+150, -300)
-  - Round up to whole peso
-  - Edit a person's amount after creating the split
-- **Download QR as PNG** or copy the amount
-- **Paid checklist** with progress bar, stored inside the link itself
-- **Simple calculator** for quick expressions like `2847/3` or `500*20%`
-- **Mobile-first**, built and maintained entirely from a phone
+- Per-person QR Ph codes with fixed amount
+- Fee-aware: warns GCash/Maya senders about the ₱10 InstaPay fee;
+  most bank senders are now free
+- Flexible splitting: equal, percentage (e.g. 20%), fixed amount,
+  addon/downpayment adjustment, include/exclude the bill payer,
+  round up, edit amount after creating
+- Download QR as PNG, copy amount, paid checklist with progress
+- Simple calculator for expressions like `2847/3` or `500*20%`
+- Mobile-first UI
 
-## How it works (no backend)
+## Tech stack
 
-```text
-Creator phone                          Group chat
--------------                          ----------
-Upload QR image
-  -> decode payload text (jsQR)
-  -> parse QR Ph TLV fields
-  -> detect wallet from BIC (GXCH=GCash, PAPH=Maya, others=bank)
-Enter total + people
-  -> split service computes shares + fees
-  -> split data compressed into URL hash (lz-string)
-  -> share link ---------------------> Open link
-                                          -> decode split from URL
-                                          -> generate each person's QR
-                                             (inject amount, recompute CRC)
-                                          -> download QR, pay in app
-                                          -> tick "paid", copy updated link
-```
+- Vanilla JavaScript (ES modules), HTML, CSS — no framework, no build step
+- [jsQR](https://github.com/cozmo/jsQR) — decode uploaded QR images
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) — render QR codes
+- [lz-string](https://github.com/pieroxy/lz-string) — compress split data into the URL
+- GitHub for version control, Cloudflare Pages for hosting
 
-The URL is the database. Nothing is uploaded to a server. The creator's QR
-payload is saved only in their own browser (localStorage).
+## Engineering highlights
 
-## Privacy and safety
-
-- Your QR image never leaves your phone; only the payload text is extracted.
-- The share link contains your receiving QR data and name, the same as
-  sharing your QR image. **Send it only to people you trust.**
-- Always check the receiver name on the GCash/Maya/bank confirmation screen
-  before confirming payment.
-- Never commit a real QR payload, account number, or phone number to this repo.
-
-## Fees (hardcoded, last checked December 2026)
-
-There is no public GCash/Maya API for fees, so fee values live in one file:
-`js/config/fees.config.js`. Update that file when fees change.
-
-| Sender | Same app | Other wallet/bank |
-| --- | --- | --- |
-| GCash | Free | ₱10 InstaPay |
-| Maya | Free | ₱10 InstaPay |
-| Most banks | Free | Free since July 2026 |
-
-The fee is charged by the sender's app on top of the QR amount, so the QR
-amount is the share only. The checklist shows the expected total deduction.
-
-Fee rules can change. The confirmation screen in your payment app is the
-final source of truth.
+- **URL as database.** The entire split state (people, amounts, paid
+  status) is compressed into the link hash. Zero backend cost, works
+  in any group chat, nothing to maintain or secure server-side.
+- **QR Ph payload engineering.** Parses EMVCo TLV fields, detects the
+  wallet from the issuer BIC (GCash/Maya/bank), injects a fixed amount
+  (tag 54), switches to dynamic QR (tag 01), and recomputes the
+  CRC16-CCITT checksum (tag 63).
+- **Money handled in centavos** everywhere to avoid floating-point errors.
+- **Single-responsibility modules.** UI files never calculate, service
+  files never touch the DOM, `main.js` only orchestrates. Every file
+  documents its service, inputs, outputs, and non-responsibilities.
+- **Privacy by design.** The QR image is decoded on-device and never
+  uploaded; only the payload text is kept, in the creator's own browser.
+- **Built and deployed entirely from a mobile phone** — editing via
+  github.dev, testing in GCash and BDO Pay, hosting on Cloudflare Pages.
 
 ## Project structure
-
-Every file has one job and starts with a header:
-`SERVICE / DOES / INPUTS / OUTPUTS / DOES NOT / DEPENDENCIES`.
 
 ```text
 index.html                        App shell, loads CSS/JS/libraries
@@ -113,66 +86,46 @@ js/ui/creator.ui.js               Create-split form and calculator
 js/ui/checklist.ui.js             Person cards, QR, paid checklist
 ```
 
-Rule of the codebase: **UI files never calculate. Service files never touch
-the screen. `main.js` only connects them.**
+## Fees
 
-Libraries are loaded from CDN, no build step:
-[jsQR](https://github.com/cozmo/jsQR) for decoding,
-[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) for
-rendering, and [lz-string](https://github.com/pieroxy/lz-string) for link
-compression.
-
-## Run / deploy
-
-This is a static site. Any static host works.
-
-### Cloudflare Pages (recommended)
-
-1. Push this repo to GitHub.
-2. Cloudflare dashboard -> Workers & Pages -> Create -> Pages ->
-   Connect to Git -> select the repo.
-3. Framework preset: **None**. Build command: **empty**.
-   Build output directory: **/** (root).
-4. Deploy. You get a `*.pages.dev` URL. Every commit auto-deploys.
-
-Cloudflare Pages free plan is enough: unlimited static bandwidth/requests,
-500 builds/month, private GitHub repo supported, no credit card required.
-
-### GitHub Pages (also works)
-
-Settings -> Pages -> Deploy from a branch -> `main` / root.
-Note: on GitHub Free the repo must be public for Pages.
-
-`index.html` must be at the repo root, not inside a subfolder.
+There is no public GCash/Maya fee API, so fee values are maintained in
+`js/config/fees.config.js` (last checked December 2026): GCash/Maya
+senders pay ₱10 InstaPay to other institutions; most banks are now
+free. The fee is charged by the sender's app on top of the QR amount,
+so the QR amount is the share only and the checklist shows the
+expected total deduction.
 
 ## Testing status
 
 - [x] GCash QR upload, name/wallet detection
 - [x] Generated QR scanned in GCash: name + amount pre-filled
 - [x] Generated QR scanned in BDO Pay: name + amount pre-filled, ₱0 fee
-- [ ] Maya scanning generated QR (fee display) — needs a Maya tester
+- [ ] Maya scanning generated QR — needs a Maya tester
 - [ ] Maya QR uploaded as receiver
 
-Test QR changes with ₱1 first.
+## Deployment
 
-## Limitations
+Static site, no build step. Deployed on Cloudflare Pages from this
+repo; every commit to `main` auto-deploys to https://ambagan.pages.dev
+<!-- Pages creation is hidden in the dashboard; direct link:
+https://dash.cloudflare.com/?to=/:account/pages/new/provider/github -->
 
-- Checklist state lives in the link. If two people tick "paid" on different
-  copies of the link, the copies diverge. The latest copied link wins.
-- "Bank" is treated as one category; a bank that still charges InstaPay
-  fees will differ from the estimate.
-- Amounts are only as correct as the total and options entered.
+## Limitations and roadmap
 
-## Roadmap
+- Checklist state lives in the link; the latest copied link wins.
+- Roadmap: per-bank fee selection, cash-in/cash-out fee calculator
+  pages, GCash-to-Maya fee page.
 
-- Per-bank fee selection (BPI, BDO, GoTyme, etc.)
-- Cash-in / cash-out fee calculator pages
-- GCash-to-Maya and Maya-to-GCash fee pages for search
-- Share via Messenger/Viber-friendly preview text
+## Safety
 
-## Disclaimer
+The share link contains the receiver's QR data and name, the same as
+sharing a QR image. Send it only to people you trust, and always check
+the receiver name in your payment app before confirming.
 
 Unofficial tool, not affiliated with GCash, Maya, BDO, or BancNet.
 QR Ph is the national QR standard supervised by the Bangko Sentral ng
-Pilipinas. Always verify the receiver name and amount in your payment app
-before confirming.
+Pilipinas.
+
+## Author
+
+Built by Darwin — https://github.com/Darwin575
