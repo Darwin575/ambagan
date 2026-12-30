@@ -4,7 +4,7 @@ Split a bill, generate a personal QR Ph code per person with the amount
 already filled in, and track who has paid — all from one shareable link.
 No account, no server, no database.
 
-**Live demo:** https://YOUR-SITE.pages.dev
+**Live demo:** https://ambagan.pages.dev/
 
 ## Why this exists
 
