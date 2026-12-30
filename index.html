@@ -1,0 +1,19 @@
+<!-- ============================================================
+SERVICE: App Shell
+DOES: Loads CSS/JS and containers
+INPUTS: None
+OUTPUTS: Page structure
+DOES NOT: Business logic
+DEPENDENCIES: css/app.css, js/main.js, CDNs
+============================================================ -->
+
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambagan — GCash / Maya Split Calculator</title>
+<link rel="stylesheet" href="css/app.css"></head><body>
+<header><h1>Ambagan</h1><p>Split bill + fee + QR + bayad checklist</p></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+<script type="module" src="js/main.js"></script></body></html>
