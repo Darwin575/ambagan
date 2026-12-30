@@ -1,0 +1,15 @@
+/* ============================================================
+SERVICE: QR Image Service
+DOES: Decode uploaded QR image; render new QR canvas
+INPUTS: Image file / payload+canvas
+OUTPUTS: Payload text / drawn QR
+DOES NOT: Fees/splits/business rules
+DEPENDENCIES: CDN jsQR, QRCode
+============================================================ */
+
+export async function decodeQrImage(file){const bmp=await createImageBitmap(file);
+const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+const ctx=c.getContext('2d');ctx.drawImage(bmp,0,0);
+const img=ctx.getImageData(0,0,c.width,c.height),r=window.jsQR(img.data,img.width,img.height);
+if(!r)throw new Error('Could not read QR. Use downloaded QR from GCash/Maya, not blurry screenshot.');return r.data;}
+export async function renderQr(canvas,payload){await window.QRCode.toCanvas(canvas,payload,{width:260,margin:2});}
