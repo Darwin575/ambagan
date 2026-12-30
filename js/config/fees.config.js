@@ -7,4 +7,13 @@ DOES NOT: Calculate anything
 DEPENDENCIES: None
 ============================================================ */
 
-export const FEE_RULES={version:'2026-12',instapayFlatCentavos:1000,gcashCashOutPercent:2,mayaCashOutPercent:1.5,cashInFreeMonthlyCentavos:800000,cashInPercentOver:2};
+export const FEE_RULES={
+                        version:'2026-12',
+                        instapayFlatCentavos:1000,
+                        gcashCashOutPercent:2,
+                        mayaCashOutPercent:1.5,
+                        cashInFreeMonthlyCentavos:800000,
+                        cashInPercentOver:2, 
+                        bankInstapayCentavos: 0
+                       };
+// most banks free since Jul 2026
